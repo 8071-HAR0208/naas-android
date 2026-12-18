@@ -15,6 +15,27 @@ android {
         val signingFile = rootProject.file("signing.properties")
         if (signingFile.exists()) FileInputStream(signingFile).use { load(it) }
     }
+    val signingFile = rootProject.file("signing.properties")
+    val portfolioSigningConfig = if (signingFile.exists()) {
+        val requiredProperties = listOf(
+            "PORTFOLIO_KEYSTORE",
+            "PORTFOLIO_STORE_PASSWORD",
+            "PORTFOLIO_ALIAS",
+            "PORTFOLIO_KEY_PASSWORD"
+        )
+        val missingProperties = requiredProperties.filter { signingProperties.getProperty(it) == null }
+        require(missingProperties.isEmpty()) {
+            "Missing ${missingProperties.joinToString()} in signing.properties"
+        }
+        signingConfigs.create("portfolio") {
+            storeFile = file(signingProperties.getProperty("PORTFOLIO_KEYSTORE"))
+            storePassword = signingProperties.getProperty("PORTFOLIO_STORE_PASSWORD")
+            keyAlias = signingProperties.getProperty("PORTFOLIO_ALIAS")
+            keyPassword = signingProperties.getProperty("PORTFOLIO_KEY_PASSWORD")
+        }
+    } else {
+        null
+    }
 
     namespace = "com.omarjarid.noasanapp"
     compileSdk = 36
@@ -29,20 +50,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    signingConfigs {
-        signingConfigs {
-            create("portfolio") {
-                storeFile = file(signingProperties["PORTFOLIO_KEYSTORE"] as String)
-                storePassword = signingProperties["PORTFOLIO_STORE_PASSWORD"] as String
-                keyAlias = signingProperties["PORTFOLIO_ALIAS"] as String
-                keyPassword = signingProperties["PORTFOLIO_KEY_PASSWORD"] as String
-            }
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("portfolio")
+            signingConfig = portfolioSigningConfig
             isMinifyEnabled = false
             isShrinkResources = false
             isDebuggable = false

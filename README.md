@@ -33,6 +33,8 @@ The project leverages these Android libraries:
 ---
 
 ## Install on your device
-You can use the provided APK.
+Every push to the `main` branch automatically builds a debug APK and attaches it to a new GitHub Release for that commit.
+
+The APK is signed with Android's CI-generated debug key. Uninstall a previous build before installing a newly released APK.
 
 Minimum version required: API 26 (Android 8.0 - Oreo)

@@ -1,0 +1,44 @@
+name: Build and release APK
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Build APK
+        run: bash ./gradlew --no-daemon assembleDebug
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: build-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          apk_name="NoAsAnApp-${GITHUB_SHA::12}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk_name"
+          gh release create "$TAG_NAME" "$apk_name" \
+            --title "NoAsAnApp build ${GITHUB_SHA::12}" \
+            --generate-notes \
+            --target "$GITHUB_SHA"
